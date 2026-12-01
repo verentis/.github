@@ -22,11 +22,13 @@ export async function discover(root) {
   const manifests = (await candidates(root)).sort();
   const agents = manifests.filter(path => path.endsWith('.agent.yaml'));
   const bundled = new Set();
-  for (const app of manifests.filter(path => /\.(application|app)\.yaml$/.test(path))) {
+  // An Application, or an Agent package (its record agent), may carry more agents as payload.
+  for (const app of manifests.filter(path => /\.(application|app|agent)\.yaml$/.test(path))) {
     const directory = dirname(join(root, app));
     const prefix = app.slice(0, app.lastIndexOf('/') + 1);
-    if (!agents.some(path => path.startsWith(prefix))) continue;
+    if (!agents.some(path => path !== app && path.startsWith(prefix))) continue;
     const manifest = parse(await readFile(join(root, app), 'utf8'));
+    if (app.endsWith('.agent.yaml') && manifest?.kind !== 'Agent') continue;
     const patterns = manifest.packaging?.files ?? (manifest.spec?.install ?? [])
       .map(rule => rule?.from).filter(from => typeof from === 'string' && from && !from.startsWith('/'));
     for (const pattern of patterns) {
@@ -34,7 +36,8 @@ export async function discover(root) {
         throw new Error(`Invalid payload path in ${app}: ${pattern}`);
       }
       for await (const entry of glob(pattern, { cwd: directory, exclude: manifest.packaging?.exclude ?? [] })) {
-        if (entry.endsWith('.agent.yaml')) bundled.add(relative(root, join(directory, entry)).split(sep).join('/'));
+        const path = relative(root, join(directory, entry)).split(sep).join('/');
+        if (entry.endsWith('.agent.yaml') && path !== app) bundled.add(path);
       }
     }
   }

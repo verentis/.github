@@ -28,3 +28,16 @@ test('discovers the owning Application once, without hiding independent agents',
     'install/default.app.yaml', 'other/site.agent.yaml',
   ]);
 });
+test('treats agents an Agent package carries as its payload, not as packages', async (context) => {
+  const root = mkdtempSync(join(tmpdir(), 'package-roots-'));
+  context.after(() => rmSync(root, { recursive: true, force: true }));
+  function manifest(path, data) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), JSON.stringify(data));
+  }
+  manifest('suite/suite.agent.yaml', { kind: 'Agent', packaging: { files: ['*.agent.yaml', 'generated/agents/*.agent.yaml'] } });
+  manifest('suite/generated/agents/site.agent.yaml', { kind: 'Agent', spec: { chat: { contact: false } } });
+  manifest('suite/standalone/other.agent.yaml', { kind: 'Agent' });
+  manifest('lone/lone.agent.yaml', { kind: 'Agent' });
+  assert.deepEqual(await discover(root), ['lone/lone.agent.yaml', 'suite/standalone/other.agent.yaml', 'suite/suite.agent.yaml']);
+});
