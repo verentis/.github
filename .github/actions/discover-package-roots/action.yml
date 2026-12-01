@@ -1,0 +1,19 @@
+name: Discover Verentis package roots
+description: List package manifests without treating an application's bundled agents as standalone packages.
+outputs:
+  manifests:
+    description: JSON array of repository-relative manifest paths
+    value: ${{ steps.discover.outputs.manifests }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: '24'
+    - id: discover
+      shell: bash
+      run: |
+        set -euo pipefail
+        npm ci --prefix "$GITHUB_ACTION_PATH" --ignore-scripts --no-audit --no-fund
+        manifests=$(node "$GITHUB_ACTION_PATH/discover.mjs" "$GITHUB_WORKSPACE")
+        printf 'manifests=%s\n' "$manifests" >> "$GITHUB_OUTPUT"

@@ -35,22 +35,19 @@ jobs:
         with:
           fetch-depth: 0
 
+      - id: roots
+        uses: verentis/.github/.github/actions/discover-package-roots@main
+
       - name: Build changed-package matrix
         id: packages
         env:
+          MANIFESTS: ${{ steps.roots.outputs.manifests }}
           BASE_SHA: ${{ inputs.base-sha }}
           SHARED_PATHS: ${{ inputs.shared-paths }}
         run: |
           set -euo pipefail
 
-          mapfile -t manifests < <(
-            # Manifest suffixes are the package-type registry's media slugs and aliases
-            # (platform: src/1 - Shared/Verentis.Packaging.Types/package-types.json).
-            find . -type f \( -name '*.app.yaml' -o -name '*.application.yaml' -o -name '*.engine.yaml' \
-              -o -name '*.agent.yaml' -o -name '*.skill.yaml' -o -name '*.tool.yaml' -o -name '*.bundle.yaml' \
-              -o -name '*.theme.yaml' \) \
-              -not -path './.git/*' -not -path '*/node_modules/*' | sort
-          )
+          mapfile -t manifests < <(jq -r '.[]' <<< "$MANIFESTS")
 
           if [[ -n "$BASE_SHA" ]]; then
             mapfile -t changed < <(git diff --name-only "$BASE_SHA"...HEAD)
@@ -81,7 +78,7 @@ jobs:
               selected=true
             else
               for path in "${changed[@]}"; do
-                if [[ "$path" == "$package_root/"* || "$path" == "$manifest" ]]; then
+                if [[ "$package_root" == . || "$path" == "$package_root/"* || "$path" == "$manifest" ]]; then
                   selected=true
                   break
                 fi
