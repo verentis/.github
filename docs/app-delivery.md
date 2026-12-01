@@ -142,6 +142,11 @@ An entry only overrides the keys it sets (`build-target` falls back to the workf
 `publish: false` keeps a package (test fixtures, load generators) out of every registry; `visibility` sets the
 marketplace visibility of a newly created package.
 
+Validation, PR previews and releases discover the same package roots. An agent manifest included in an
+Application's `packaging.files` (or its `spec.install[].from` sources when the file list is omitted) belongs to that
+Application, subject to `packaging.exclude`. Changes to bundled agents select the parent Application; agent
+manifests not in an Application payload remain standalone packages.
+
 In a pull request, a hosted app also ships when only its package changed, so the preview package never points at a
 preview host that does not exist.
 

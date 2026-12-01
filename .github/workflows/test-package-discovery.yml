@@ -1,0 +1,17 @@
+name: Test package discovery
+on:
+  pull_request:
+    paths:
+      - '.github/actions/discover-package-roots/**'
+      - '.github/actions/plan-delivery/action.yml'
+      - '.github/workflows/discover-verentis-packages.yml'
+      - '.github/workflows/test-package-discovery.yml'
+permissions:
+  contents: read
+jobs:
+  ownership:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/discover-package-roots
+      - run: node --test .github/actions/discover-package-roots/discover.test.mjs

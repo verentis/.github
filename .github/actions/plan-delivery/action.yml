@@ -38,9 +38,12 @@ outputs:
 runs:
   using: composite
   steps:
+    - id: roots
+      uses: verentis/.github/.github/actions/discover-package-roots@main
     - id: plan
       shell: bash
       env:
+        MANIFESTS: ${{ steps.roots.outputs.manifests }}
         BASE_SHA: ${{ inputs.base-sha }}
         HOSTED_FOLLOWS_PACKAGE: ${{ inputs.hosted-follows-package }}
         SHARED_PATHS: ${{ inputs.shared-paths }}
@@ -96,13 +99,7 @@ runs:
           fi
         done < <(jq -c '.[]' <<< "$hosted_all")
 
-        mapfile -t manifests < <(
-          # Manifest suffixes are the package-type registry's media slugs and aliases
-          # (platform: src/1 - Shared/Verentis.Packaging.Types/package-types.json).
-          find . -type f \( -name '*.app.yaml' -o -name '*.application.yaml' -o -name '*.engine.yaml' \
-            -o -name '*.agent.yaml' -o -name '*.skill.yaml' -o -name '*.tool.yaml' -o -name '*.bundle.yaml' \
-            -o -name '*.theme.yaml' \) -not -path './.git/*' -not -path '*/node_modules/*' | sort
-        )
+        mapfile -t manifests < <(jq -r '.[]' <<< "$MANIFESTS")
         packages='[]'
         for manifest in "${manifests[@]}"; do
           manifest="${manifest#./}"
